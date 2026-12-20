@@ -116,9 +116,22 @@ Rectangle {
                 console.log(textEditName.text);
                 console.log(textEditAge.text);
                 console.log(textEditBirthday.text);
+                // Name is required (it identifies the user), so keep the page open if it is blank
+                if (textEditName.text.replace(/^\s+|\s+$/g, "") === "") {
+                    textError.visible = true;
+                    return;
+                }
                 DatabaseManager.addUserData(textEditName.text,textEditAge.text,textEditBirthday.text);
                 Qt.quit();
             }
+        }
+
+        Text {
+            id: textError
+            visible: false
+            color: "#be0e0e"
+            text: qsTr("Please enter a name.")
+            font.pixelSize: 12
         }
     }
 }
