@@ -12,6 +12,14 @@ void DatabaseManager::addUserData(QString name,QString age,QString birthday)
     qDebug() << "addUserData";
     qDebug() << name << age << birthday;
 
+    // Name is the primary key: ignore surrounding spaces and never store an empty name
+    name = name.trimmed();
+    if( name.isEmpty() )
+    {
+        qDebug( "Name is empty, nothing saved." );
+        return;
+    }
+
     QSqlDatabase db = QSqlDatabase::addDatabase( "QSQLITE" );
 
     #ifdef Q_OS_LINUX
@@ -44,7 +52,8 @@ void DatabaseManager::addUserData(QString name,QString age,QString birthday)
             qDebug() << "Table created!";
         }
 
-        qry.prepare( "INSERT INTO userinfo (name, age, birthday) VALUES (:name, :age, :birthday)" );
+        // INSERT OR REPLACE so that saving an existing user (opened from View Data) updates it
+        qry.prepare( "INSERT OR REPLACE INTO userinfo (name, age, birthday) VALUES (:name, :age, :birthday)" );
         qry.bindValue(":name", name);
         qry.bindValue(":age", age);
         qry.bindValue(":birthday", birthday);
@@ -151,9 +160,10 @@ void DatabaseManager::findUserData(QString name)
     else
     {
         qDebug( "Connected!" );
-        QString queryString = "SELECT * FROM userinfo where name = '" + name + "'";
+        // Bind the name instead of concatenating it, so names with quotes (e.g. O'Brien) work
         QSqlQuery qry;
-        qry.prepare( queryString );
+        qry.prepare( "SELECT * FROM userinfo where name = :name" );
+        qry.bindValue(":name", name);
         if( !qry.exec() )
         {
             qDebug() << qry.lastError();
@@ -217,9 +227,10 @@ void DatabaseManager::deleteUserData(QString name)
     else
     {
         qDebug( "Connected!" );
-        QString queryString = "delete FROM userinfo where name = '" + name + "'";
+        // Bind the name instead of concatenating it, so names with quotes (e.g. O'Brien) work
         QSqlQuery qry;
-        qry.prepare( queryString );
+        qry.prepare( "delete FROM userinfo where name = :name" );
+        qry.bindValue(":name", name);
         if( !qry.exec() )
         {
             qDebug() << qry.lastError();
